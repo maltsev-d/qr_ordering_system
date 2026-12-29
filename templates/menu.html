@@ -47,7 +47,7 @@
             },
             ru: {
                 table: "Стол", dine_in: "В зале", takeaway: "С собой",
-                surprise: "🎲 Удиви меня!", view_order: "Посмотреть зазказ", all: "🍽️ Все",
+                surprise: "🎲 Удиви меня!", view_order: "Посмотреть заказ", all: "🍽️ Все",
                 view_cart: "Корзина 🛒", items_in_cart: "блюд в корзине", item_in_cart: "блюдо в корзине",
                 popular_title: "Популярно с этим", popular_sub: "Другие тоже заказывали",
                 add_to_cart: "Добавить в корзину", your_order: "🛒 Ваш заказ",
@@ -124,14 +124,30 @@
             },
         };
 
-        const DIETARY_LABELS = {
-            veg: "🌿 Veg", no_pork: "🐷 No Pork", no_gluten: "🌾 GF",
-            spicy: "🌶️ Spicy", halal: "☪️ Halal", seafood: "🦐 Seafood",
+        // язык: плашка, кнопка плашки, кнопка заказа, теги, аллергены
+        const EXTRA = {
+            en: ["You have an active order", "View", "Check the order", ["Veg","No Pork","GF","Spicy","Halal","Seafood"], ["Gluten","Nuts","Dairy","Eggs","Shellfish","Soy"]],
+            ru: ["У вас есть активный заказ", "Открыть", "Посмотреть заказ", ["Вег","Без свинины","Без глютена","Острое","Халяль","Морепродукты"], ["Глютен","Орехи","Молоко","Яйца","Моллюски и раки","Соя"]],
+            lo: ["ທ່ານມີຄໍາສັ່ງທີ່ກໍາລັງດໍາເນີນຢູ່", "ເບິ່ງ", "ເບິ່ງຄໍາສັ່ງ", ["ຜັກ","ບໍ່ມີໝູ","ບໍ່ມີກລູເຕນ","ເຜັດ","ຮາລານ","ອາຫານທະເລ"], ["ກລູເຕນ","ຖົ່ວ","ນົມ","ໄຂ່","ກຸ້ງ ແລະ ຫອຍ","ຖົ່ວເຫຼືອງ"]],
+            zh: ["您有一个进行中的订单", "查看", "查看订单", ["素食","不含猪肉","无麸质","辣","清真","海鲜"], ["麸质","坚果","乳制品","鸡蛋","甲壳贝类","大豆"]],
+            th: ["คุณมีออเดอร์ที่กำลังดำเนินการ", "ดู", "ดูออเดอร์", ["มังสวิรัติ","ไม่มีหมู","ไม่มีกลูเตน","เผ็ด","ฮาลาล","อาหารทะเล"], ["กลูเตน","ถั่ว","นม","ไข่","กุ้งและหอย","ถั่วเหลือง"]],
+            ko: ["진행 중인 주문이 있어요", "보기", "주문 확인", ["채식","돼지고기 없음","글루텐 프리","매운맛","할랄","해산물"], ["글루텐","견과류","유제품","계란","갑각류·조개","대두"]],
+            fr: ["Vous avez une commande en cours", "Voir", "Voir la commande", ["Végé","Sans porc","Sans gluten","Épicé","Halal","Fruits de mer"], ["Gluten","Fruits à coque","Lait","Œufs","Crustacés","Soja"]],
+            ar: ["لديك طلب قيد التنفيذ", "عرض", "عرض الطلب", ["نباتي","بدون لحم خنزير","خالٍ من الغلوتين","حار","حلال","مأكولات بحرية"], ["غلوتين","مكسرات","ألبان","بيض","قشريات ومحار","صويا"]],
         };
-        const ALLERGEN_LABELS = {
-            gluten: "🌾 Gluten", nuts: "🥜 Nuts", dairy: "🥛 Dairy",
-            eggs: "🥚 Eggs", shellfish: "🦞 Shellfish", soy: "🫘 Soy",
-        };
+
+        const TAG_ICONS = {veg: "🌿", no_pork: "🐷", no_gluten: "🌾", spicy: "🌶️", halal: "☪️", seafood: "🦐"};
+        const ALLERGEN_ICONS = {gluten: "🌾", nuts: "🥜", dairy: "🥛", eggs: "🥚", shellfish: "🦞", soy: "🫘"};
+        const withIcons = (icons, names) =>
+            Object.fromEntries(Object.entries(icons).map(([key, icon], i) => [key, `${icon} ${names[i]}`]));
+
+        Object.entries(EXTRA).forEach(([code, [active_order, view, view_order, tags, allergens]]) => {
+            Object.assign(I18N[code], {
+                active_order, view, view_order,
+                tags: withIcons(TAG_ICONS, tags),
+                allergens: withIcons(ALLERGEN_ICONS, allergens),
+            });
+        });
     </script>
 
     <style>
@@ -688,7 +704,7 @@
                     </div>
                     <div style="flex:1">
                         <div class="ci-name" x-text="nameOf(item.dish)"></div>
-                        <div class="ci-mod" x-text="item.modLabel" x-show="item.modLabel"></div>
+                        <div class="ci-mod" x-text="buildModLabel(item.dish, item.mods)" x-show="buildModLabel(item.dish, item.mods)"></div>
                         <div class="qty-ctrl">
                             <button class="qty-btn" @click="decreaseQty(idx)">−</button>
                             <span class="qty-num" x-text="item.qty"></span>
@@ -823,8 +839,8 @@
                 return dish['desc_' + this.langField] || dish.desc_en || '';
             },
 
-            dietaryLabel(tag) { return DIETARY_LABELS[tag] || tag; },
-            allergenLabel(a)  { return ALLERGEN_LABELS[a] || a; },
+            dietaryLabel(tag) { return this.t.tags[tag] || tag; },
+            allergenLabel(a)  { return this.t.allergens[a] || a; },
 
             categoryName(dish) {
                 const cat = this.categories.find(c => c.id === dish.category_id);
@@ -899,16 +915,16 @@
             },
 
             addToCart(dish) {
-                const modLabel = this.buildModLabel(dish);
                 const unitPrice = (dish.discount_price || dish.price) + this.calcPriceAdd(dish);
+                const mods = {...this.selectedMods};
 
                 const existing = this.cart.find(
-                    i => i.dish.id === dish.id && i.modLabel === modLabel
+                    i => i.dish.id === dish.id && JSON.stringify(i.mods) === JSON.stringify(mods)
                 );
                 if (existing) {
                     existing.qty++;
                 } else {
-                    this.cart = [...this.cart, {dish, qty: 1, mods: {...this.selectedMods}, modLabel, unitPrice}];
+                    this.cart = [...this.cart, {dish, qty: 1, mods, unitPrice}];
                 }
                 this.selectedDish = null;
             },
@@ -925,15 +941,11 @@
                 return add;
             },
 
-            buildModLabel(dish) {
-                if (!dish.modifier_groups?.length) return '';
+            buildModLabel(dish, mods = {}) {
                 const parts = [];
-                dish.modifier_groups.forEach(mg => {
-                    const modId = this.selectedMods[mg.id];
-                    if (modId) {
-                        const mod = mg.modifiers.find(m => m.id === modId);
-                        if (mod) parts.push((mod.emoji || '') + ' ' + (mod['label_' + this.langField] || mod.label_en));
-                    }
+                (dish.modifier_groups || []).forEach(mg => {
+                    const mod = mg.modifiers.find(m => m.id === mods[mg.id]);
+                    if (mod) parts.push((mod.emoji || '') + ' ' + (mod['label_' + this.langField] || mod.label_en));
                 });
                 return parts.join(', ');
             },
